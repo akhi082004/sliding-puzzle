@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Unlimited Sliding Puzzle</title>
+
+  <style>
+    body{
+	margin:0;
+	font-family:'Segoe UI',sans-serif;
+	background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+	height:100vh;
+	display:flex;
+	justify-content:center;
+	align-items:center;
+	color:#fff;
+	}
+	
+	
+	.game{
+	  background:#111;
+	  padding:22px;
+	  border-radius:18px;
+	  box-shadow: 0 20px 50px rgba(0,0,0,.6);
+	  width:360px;
+	  text-align:center;
+	
+	}
+	h1{ margin-bottom:10px; }
+	
+	.top{ 
+        display:flex;
+		justify-content:space-between;
+		font-size:14px;
+
+	}
+	
+	#puzzle{
+	   display:grid;
+	   gap:6px;
+	   margin:15px auto;
+	}
+	
+	.tile{ 
+	   background:linear-gradient(135deg , #43cea2,#185a9d);
+	   display:flex;
+	   justify-content:center;
+	   font-weigth: bold;
+	   border-radius: 12px;
+	   cursor: pointer;
+	   transition:0.25s;
+	   
+	
+	}
+	
+	.tile:hover{ transform: scale(1.05);}
+	
+	.empty{
+	background:#222;
+	cursor: default;
+	}
+	
+	.controls{
+	    display: grid;
+		grid-template-columns: repeat(2,1fr);
+		gap:10px;
+	}
+	
+	button{
+	padding:8px;
+	border:none;
+	border-radius:10px;
+	background:#ff9800;
+	font-weigth:bold;
+	cursor:pointer;
+	
+	}
+	
+	button:hover{ background:#e68900;}
+	
+	select{
+	padding:6px;
+	border-radius:8px;
+	}
+	#startBtn{
+	  width: 100%;
+	  padding: 10px;
+	  margin-bottom: 10px;
+	  font-size: 16px;
+	  border:black;
+	  background: powderblue;
+	  color:#000;
+	  font-weight:bold;
+	  cursor: pointer;
+	  }
+	
+	</style>
+
+</head>
+<body>
+
+   <div class="game">
+   <h1>Sliding Puzzle</h1>
+   
+   <div class="top">
+   <p>Moves :<span id="moves"> 0 </span></p>
+   <p>Time :<span id="time">0</span></p>
+   <p>Score :<span id="score">0</span></p>
+  
+   </div>
+   <div id="puzzle"></div>
+   <div class="controls">
+   <button onclick="restart()">Restart</button>
+   <button  id ="startBtn" onclick="startGame()">Start</button>
+   <select id="level"onchange="changeLevel()">
+   <option value="3">Easy 3*3</option>
+   <option value="4">Medium 4*4</option>
+   <option value="5">Hard 5*5</option>
+   <option value="6">Pro 6*6</option>
+   </select>
+   </div>
+   </div>
+   
+   <audio id="moveSound" src="http://assets.mixkit.co/sfx/preview/mixkit-click-melodic-tone-1129.mp3"></audio>
+   <audio id="winSound" src="http://assets.mixkit.co/sfx/preview/mixkit-game-level-completed-2059.mp3"></audio>
+   
+   <script>
+  
+let puzzle= document.getElementById('puzzle');
+  let movesText= document.getElementById('moves');
+  let timeText= document.getElementById('time');  
+let scoreText= document.getElementById('score');
+  let moveSound= document.getElementById('moveSound');
+  let winSound= document.getElementById('winSound');
+   
+   let size= 5;
+   let tiles= [];
+   let moves= 0;
+   let time= 0;
+   let score= 0;
+   let timer;
+   
+   function startTimer(){
+     clearInterval(timer);
+	 time = 0;
+	 timer= setInterval(()=>{ 
+	 time++;
+	 timeText.textContent = time;
+	 },1000);
+	 }
+	 
+	 function build(){
+	 puzzle.innerHTML= '';
+	 tiles=[];
+	 moves=0;
+	 movesText.textContent= moves;
+	 
+	 puzzle.style.gridTemplateColumns = `repeat(${size},1fr)`;
+	 puzzle.style.width = size* 60 + 'px';
+	 puzzle.style.height = size*60 +'px';
+	 
+	 let nums = Array.from({length : size*size-1},(_,i)=>i+1);
+	 nums.push('');
+	 
+	 for(let i=nums.length-1;i>0;i--){
+	 let j= Math.floor(Math.random()*(i+1));
+	 [nums[i],nums[j]]=[nums[j],nums[i]];
+	 }
+	 
+	 nums.forEach(n=>{
+	 let d= document.createElement('div');
+	 d.className= 'tile';
+	 d.textContent= n;
+	 d.style.fontSize=size<=4? '22px' : '18px';
+	 if(n==='')d.classList.add('empty');
+	 d.onclick=()=>move(d);
+	 puzzle.appendChild(d);
+	 tiles.push(d);
+	 }
+	 );
+   
+   startTimer();
+   }
+   
+     function move(tile){
+	   if(tile.classList.contains('empty')) return;
+	   let i=tiles.indexOf(tile);
+	   let e=tiles.findIndex(t=>t.classList.contains('empty'));
+	   
+	   let valid = [e-1,e+1,e-size,e+size];
+	   if (valid.includes(i)){
+	   [tile.textContent,tiles[e].textContent]=[tiles[e].textContent,tile.textContent];
+	   tile.classList.toggle('empty');
+	   tiles[e].classList.toggle('empty');
+	   moves++;
+	   movesText.textContent = moves;
+	   moveSound.play();
+	   checkWin();
+	   }
+	  }
+	  
+	  function checkWin(){
+	  for(let i=0;i<tiles.length-1;i++){
+	  if(tiles[i].textContent!=i+1) return;
+	  }
+	  clearInterval(timer);
+	  winSound.play();
+	  score += Math.max(1000-(moves*5+time*3),100);
+       scoreText.textContent = score;
+         setTimeout(()=>alert(`YOU WIN! \nMoves: ${moves}\nTime: ${time}s`),200);
+     }
+
+        function restart(){
+		   if(!gameStarted) return;
+                 build	();
+           }
+      
+	    function changeLevel(){
+		  size= parseInt(document.getElementById('level').value);
+		  build();
+		  }
+		  
+		 let gameStarted = false;
+		 function startGame(){
+		   if(gameStarted) return;
+		   
+		   document.getElementById('startBtn').style.display = 'none';
+		   build();
+		   gameStarted = true;
+		   }
+		  
+		  </script>
+   </body>
+
+</html>
